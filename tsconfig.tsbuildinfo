@@ -1,1 +1,0 @@
-{"root":["./src/app.tsx","./src/main.tsx","./src/__tests__/guidance.test.ts","./src/services/gesturecontroller.ts","./src/services/guidancecontroller.ts","./src/services/hapticengine.ts","./src/services/visionengine.ts","./src/services/voiceintent.ts"],"version":"5.7.3"}
