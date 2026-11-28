@@ -35,17 +35,28 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return voice;
 }
 
+const isIOS = () =>
+  typeof navigator !== 'undefined' &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
 /** Speak text, cancelling anything already queued (newest message wins). */
 export function speak(text: string, { rate = 1.05, urgent = false } = {}): void {
   if (typeof speechSynthesis === 'undefined' || !text) return;
   try {
-    speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     const v = pickVoice();
     if (v) u.voice = v;
     u.lang = v?.lang ?? 'en-US';
     u.rate = urgent ? Math.max(rate, 1.15) : rate;
     u.volume = 1;
+    if (speechSynthesis.speaking || speechSynthesis.pending) {
+      speechSynthesis.cancel();
+      // WebKit silently drops an utterance queued in the same tick as cancel().
+      if (isIOS()) {
+        setTimeout(() => speechSynthesis.speak(u), 60);
+        return;
+      }
+    }
     speechSynthesis.speak(u);
   } catch {
     /* ignore */
@@ -99,12 +110,15 @@ export class Listener {
     this.done = false;
     const rec = new Ctor();
     rec.lang = 'en-US';
-    rec.continuous = true;
+    // iOS Safari's continuous mode repeats/duplicates results; single-utterance mode is reliable.
+    const ios = isIOS();
+    rec.continuous = !ios;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     rec.onresult = (e) => {
       let text = '';
-      for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
+      if (ios) text = e.results[e.results.length - 1]?.[0]?.transcript ?? '';
+      else for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript;
       if (text.trim()) this.transcript = text.trim();
     };
     rec.onerror = (e) => {

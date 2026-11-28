@@ -193,12 +193,12 @@ export function App() {
     const recognizer = new GestureRecognizer((g) => onGestureRef.current(g));
     const start = (e: TouchEvent) => {
       e.preventDefault();
-      svc.current.haptics.touchTick();
-      ensureCameraRef.current();
       recognizer.touchStart(e.touches.length);
     };
     const end = (e: TouchEvent) => {
       e.preventDefault();
+      svc.current.haptics.touchTick();
+      ensureCameraRef.current();
       recognizer.touchEnd(e.touches.length);
     };
     const cancel = () => recognizer.cancel();
@@ -292,8 +292,8 @@ export function App() {
       const video = videoRef.current;
       const canvas = canvasRef.current;
       if (canvas && video) {
-        const w = video.videoWidth || 640;
-        const h = video.videoHeight || 480;
+        const w = video.videoWidth || canvas.clientWidth || 480;
+        const h = video.videoHeight || canvas.clientHeight || 640;
         if (canvas.width !== w || canvas.height !== h) {
           canvas.width = w;
           canvas.height = h;

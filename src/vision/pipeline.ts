@@ -73,7 +73,9 @@ export class VisionPipeline {
             minHandPresenceConfidence: 0.45,
             minTrackingConfidence: 0.45,
           });
-        this.hands = (await make('GPU').catch(() => make('CPU'))) as unknown as HandModel;
+        const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+          Promise.race([p, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+        this.hands = (await withTimeout(make('GPU'), 10000).catch(() => make('CPU'))) as unknown as HandModel;
       } catch (e) {
         this.error ||= `Hand tracker failed: ${(e as Error).message}`;
       }

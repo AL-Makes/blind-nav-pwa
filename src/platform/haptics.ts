@@ -36,6 +36,9 @@ export class Haptics {
   /** Must run synchronously inside a user gesture (iOS requirement). */
   unlock(): void {
     try {
+      // iOS 17+: "playback" makes WebAudio audible even with the ring/silent switch on silent.
+      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+      if (session) session.type = 'playback';
       if (!this.ctx) {
         const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
         if (Ctor) this.ctx = new Ctor();
@@ -54,10 +57,14 @@ export class Haptics {
     this.ensureSwitch();
   }
 
-  /** Gesture-time tick: the only moment iOS will honour the switch haptic. */
+  /**
+   * Call from touchend: on iPhone that is the only moment the switch haptic fires,
+   * and iOS may have suspended audio (call, Siri, app switch) since the last touch.
+   */
   touchTick(): void {
     this.switchLabel?.click();
     if (this.canVibrate) navigator.vibrate(15);
+    if (this.ctx && this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
   }
 
   play(signal: Signal, intensity = 1): void {

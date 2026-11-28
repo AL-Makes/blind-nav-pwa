@@ -71,7 +71,7 @@ export function reachGuidance(
       dx,
       notice: found,
       instruction: `Move ${hand ? 'hand' : 'phone'} ${side}`,
-      detail: `${cap(name)} is ${pct(Math.abs(dx))}% to the ${side} of your ${
+      detail: `${cap(name)}: ${pct(Math.abs(dx))}% to the ${side} of your ${
         hand ? 'hand' : 'phone centre'
       }.`,
     };
